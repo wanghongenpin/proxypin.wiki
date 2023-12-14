@@ -6,4 +6,4 @@ Welcome to the network_proxy_flutter wiki!
 
 脚本文档: https://github.com/wanghongenpin/network_proxy_flutter/wiki/%E8%84%9A%E6%9C%AC
 
-请求重写：https://github.com/wanghongenpin/network_proxy_flutter/wiki/%E8%AF%B7%E6%B1%82%E9%87%8D%E5%86%99
+请求重写: https://github.com/wanghongenpin/network_proxy_flutter/wiki/%E8%AF%B7%E6%B1%82%E9%87%8D%E5%86%99
