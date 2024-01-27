@@ -1,4 +1,4 @@
-Welcome to the network_proxy_flutter wiki!
+Welcome to the ProxyPin wiki!
 
 **全平台开源抓包软件持续更新 (Continuous updates of open-source packet capture software across all platforms)**
 
@@ -6,7 +6,7 @@ Welcome to the network_proxy_flutter wiki!
 
 * [Request Rewrite](https://github.com/wanghongenpin/network_proxy_flutter/wiki/Request-Rewrite)
 * [Script](https://github.com/wanghongenpin/network_proxy_flutter/wiki/%E8%84%9A%E6%9C%AC)
-* [安卓无ROOT使用Xposed模块抓包](https://github.com/wanghongenpin/network_proxy_flutter/wiki/Android-without-ROOT-uses-Xposed-module-to-capture-packets)
+* [Android without ROOT uses Xposed module to capture packets](https://github.com/wanghongenpin/network_proxy_flutter/wiki/Android-without-ROOT-uses-Xposed-module-to-capture-packets)
 
 文档中心
 * [请求重写](https://github.com/wanghongenpin/network_proxy_flutter/wiki/%E8%AF%B7%E6%B1%82%E9%87%8D%E5%86%99)    
