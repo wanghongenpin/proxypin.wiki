@@ -5,7 +5,7 @@ Welcome to the ProxyPin wiki!
 #### Document Center
 
 * [Request Rewrite](https://github.com/wanghongenpin/network_proxy_flutter/wiki/Request-Rewrite)
-* [Script](https://github.com/wanghongenpin/network_proxy_flutter/wiki/%E8%84%9A%E6%9C%AC)
+* [Script](https://github.com/wanghongenpin/network_proxy_flutter/wiki/Script)
 * [Android without ROOT uses Xposed module to capture packets](https://github.com/wanghongenpin/network_proxy_flutter/wiki/Android-without-ROOT-uses-Xposed-module-to-capture-packets)
 
 文档中心
