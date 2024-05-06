@@ -52,6 +52,7 @@ async function onResponse(context, request, response) {
 {
     "os": "macos",
     "scriptName": "Your Script Name",
+    "deviceId": "deviceId",
     "session": {} //Runtime session object, parameters can be passed in different requests
 }
 
