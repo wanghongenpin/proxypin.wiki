@@ -59,7 +59,7 @@ async function onResponse(context, request, response) {
 //request
 {
     "method": "<String> HTTP Method. for example: GET, POST, ...",
-    "host": "<String> domain name. for example: www.baidu.com, localhost, ...",
+    "host": "<String> *read-only* domain name. for example: www.baidu.com, localhost, ...",
     "path": "<String>: URL Path. for example: /v1/api",
     "queries": "<Map<String, String>>  JS Dictionary object URL parameters",
     "headers": "<Map<String, String>> JS All Header key values ​​of the dictionary object",
