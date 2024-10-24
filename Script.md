@@ -9,7 +9,7 @@
 
 This function is called before the request reaches the server, where you can modify the request data <br/>
 For specific parameter formats, see > Parameter Definition
-```
+```javascript
 async function onRequest(context, request) {
   console.log(request.url);
   //URL Parameter
@@ -32,7 +32,7 @@ If you need to interrupt a request, the result of the onRequest function returns
 **function onResponse(context, request, response)** 
 
 This function is called before the response data is sent to the client, where you can modify the response data
-```
+```javascript
 async function onResponse(context, request, response) {
   //Update or add Header
   //response.headers["Name"] = context["name"];
@@ -47,7 +47,7 @@ async function onResponse(context, request, response) {
 }
 ```
 #### Parameter definition
-```
+```json
 //context 
 {
     "os": "macos",
@@ -73,6 +73,50 @@ async function onResponse(context, request, response) {
     "body": "<String> Response body string type json format conversion object needs to be called JSON.parse(request.body)",
 }
 ```
+
+### JS built-in methods
+
+##### MD5
+```javascript
+var hash = md5('value') //output 2063c1608d6e0baf80249c42e2be5804
+```
+
+##### File API
+The API is consistent with dart, see dart File documentation https://api.dart.dev/stable/3.5.4/dart-io/File-class.html
+
+```javascript
+//File(path)：Create an object representing a file. The path parameter is the 'path' to the file.
+var file = File('file.path');
+
+//Async Read file as string
+var text = await file.readAsString();
+//Async Write the string content to a file.
+await file.writeAsString('text');
+
+```
+* File Class constructor：    
+File(path)：Create an object representing a file, with the parameter 'path' being the file's path。
+
+**All methods have synchronous versions. It is recommended to use asynchronous versions. Synchronous methods have a suffix of Sync. For example, readAsString(), the synchronous method is readAsStringSync().**
+* Method for reading file content：   
+readAsString()：Async reading of file contents and returning a string. Usually used in conjunction with asynchronous/await.   
+readAsStringSync()：Synchronize reading of file content and returning a string (Not recommended)     
+readAsBytes()：Asynchronous reading of file contents and returning a byte list。     
+readAsBytesSync(): Corresponding synchronization method
+
+* Method for Writing File Content：    
+writeAsString(content, append)：Asynchronous writing of string content to a file. Append true means append
+writeAsBytes(bytes)：Asynchronous writing of byte list contents to a file.
+
+* Methods related to file attributes：    
+exists()：Asynchronous check whether the file exists and return a Boolean value. 
+length()：Asynchronous retrieval of file size, in bytes, returns an integer. 
+
+* File operation method:
+rename(newPath)：Rename the file to the specified path.
+
+* Directory operation related methods：   
+create(recursive: bool)：Create a directory. If recursive is true, multi-level directories can be created
 
  **Fetch API Use reference documentation** 
 
