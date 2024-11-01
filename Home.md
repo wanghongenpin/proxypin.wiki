@@ -2,6 +2,8 @@ Welcome to the ProxyPin wiki!
 
 **全平台开源抓包软件持续更新 (Continuous updates of open-source packet capture software across all platforms)**
 
+[抓包原理介绍](https://github.com/wanghongenpin/proxypin/wiki/%E6%8A%93%E5%8C%85%E5%8E%9F%E7%90%86%E4%BB%8B%E7%BB%8D)
+
 #### Document Center
 
 * [Request Rewrite](https://github.com/wanghongenpin/network_proxy_flutter/wiki/Request-Rewrite)
