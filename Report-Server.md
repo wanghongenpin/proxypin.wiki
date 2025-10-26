@@ -18,7 +18,7 @@ The server only needs to accept that entry (you may save the entry directly or w
 
 > Note: Clients will use `Content-Type: application/json`; if the client enables compression (gzip), the request will include `Content-Encoding: gzip`. The server must decompress before parsing JSON. In addition to sending request and response data to the server, ProxyPin also includes the following data in the request header:
 
-X-Proxypin-Matched-Rule: The name of the matching rule.
+X-Report-Name: The name of the matching rule.
 
 
 ## Request & Response Fields (detailed examples)
