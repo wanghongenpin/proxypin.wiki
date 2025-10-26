@@ -16,7 +16,9 @@ This document describes how to receive and handle single-request reports from Pr
 
 The server only needs to accept that entry (you may save the entry directly or wrap it into a standard HAR `log` object before saving). In the example below the server wraps the received entry into a HAR log containing a single entry and saves it as a JSON file, which can be opened or imported by HAR tools (DevTools / Charles / mitmproxy).
 
-> Note: Clients will use `Content-Type: application/json`; if the client enables compression (gzip), the request will include `Content-Encoding: gzip`. The server must decompress before parsing JSON.
+> Note: Clients will use `Content-Type: application/json`; if the client enables compression (gzip), the request will include `Content-Encoding: gzip`. The server must decompress before parsing JSON. In addition to sending request and response data to the server, ProxyPin also includes the following data in the request header:
+
+X-Proxypin-Matched-Rule: The name of the matching rule.
 
 
 ## Request & Response Fields (detailed examples)
