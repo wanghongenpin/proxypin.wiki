@@ -64,6 +64,7 @@ async function onResponse(context, request, response) {
     "queries": "<Map<String, String>>  JS Dictionary object URL parameters",
     "headers": "<Map<String, String>> JS All Header key values ​​of the dictionary object",
     "body": "<String> Request body string type json format conversion object needs to be called JSON.parse(request.body)",
+    "rawBody": [] //Original byte array Uint8Array
 }
 
 //response
