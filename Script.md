@@ -95,6 +95,30 @@ var text = await file.readAsString();
 await file.writeAsString('text');
 
 ```
+
+> ⚠️ **On mobile (iOS / Android), files MUST be written under the application support directory.** The OS sandbox denies writes to arbitrary paths — calls like `File('/tmp/x.txt')` will fail or throw a permission error. Desktop (macOS / Windows / Linux) has no such restriction, but using this directory keeps the script cross-platform.
+
+Use `getApplicationSupportDirectory()` to resolve the writable directory for the current platform, then join the file name:
+
+```javascript
+async function onResponse(context, request, response) {
+  // App support directory (only writable location on mobile)
+  var dir = await getApplicationSupportDirectory();
+  // Join path — Windows accepts forward slashes too
+  var file = File(dir + '/capture.log');
+  // Append mode
+  await file.writeAsString(request.url + '\n', true);
+  return response;
+}
+```
+
+Example values returned by `getApplicationSupportDirectory()`:
+- **macOS**: `/Users/xxx/Library/Containers/com.proxypin/Data/Library/Application Support/ProxyPin`
+- **iOS**: `/var/mobile/Containers/Data/Application/{UUID}/Library/Application Support`
+- **Android**: `/data/user/0/com.proxypin/files`
+- **Windows**: `C:\Users\xxx\AppData\Roaming\ProxyPin`
+- **Linux**: `~/.local/share/proxypin`
+
 * File Class constructor：    
 File(path)：Create an object representing a file, with the parameter 'path' being the file's path。
 
