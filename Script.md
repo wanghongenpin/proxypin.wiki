@@ -112,13 +112,6 @@ async function onResponse(context, request, response) {
 }
 ```
 
-Example values returned by `getApplicationSupportDirectory()`:
-- **macOS**: `/Users/xxx/Library/Containers/com.proxypin/Data/Library/Application Support/ProxyPin`
-- **iOS**: `/var/mobile/Containers/Data/Application/{UUID}/Library/Application Support`
-- **Android**: `/data/user/0/com.proxypin/files`
-- **Windows**: `C:\Users\xxx\AppData\Roaming\ProxyPin`
-- **Linux**: `~/.local/share/proxypin`
-
 * File Class constructor：    
 File(path)：Create an object representing a file, with the parameter 'path' being the file's path。
 
