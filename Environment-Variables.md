@@ -52,6 +52,27 @@ Replace: "userId":"{{prefix}}_$1"
 
 For redirects, wildcard `*` expands first, then variables — so a variable value containing `*` isn't mistaken for a wildcard slot.
 
+## Built-in dynamic variables
+
+In addition to user-defined variables, Proxypin ships with a small set of built-in dynamic values. They use the `$` prefix inside `{{}}`, e.g. `{{$date}}`. They are evaluated **per request** — timestamps and IDs differ between calls.
+
+| Token | Output | Example |
+|---|---|---|
+| `{{$date}}` | Current date (local) | `2026-08-22` |
+| `{{$datetime}}` | Current date + time (local) | `2026-08-22 14:30:15` |
+| `{{$timestamp}}` | Unix seconds | `1755841815` |
+| `{{$timestampMs}}` | Unix milliseconds | `1755841815123` |
+| `{{$guid}}` | RFC 4122 v4 UUID | `f47ac10b-58cc-4372-a567-0e02b2c3d479` |
+| `{{$uuid}}` | Alias of `{{$guid}}` | (same) |
+| `{{$randomString}}` | 8-char alphanumeric | `aB3xY9pQ` |
+| `{{$randomInt}}` | Integer in `[0, 1000000)` | `423871` |
+
+In the **Manage Environments…** dialog, each value field has a `</>` icon that opens a built-in picker — selecting an entry inserts the token at the cursor. The top of the dialog also lists every built-in as a quick reference.
+
+Disabling environment variables from the toolbar stops **all** `{{…}}` substitution, including built-ins.
+
+**Why `$` is reserved:** user variables cannot start with `$`, so built-ins can never be shadowed. Resolution order: `$name` → built-in; otherwise → user env (active → global) → keep `{{name}}` literal.
+
 ## In scripts
 
 ```javascript
