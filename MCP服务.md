@@ -150,4 +150,3 @@ ProxyPin 桌面端未运行，或 MCP 开关未开启。打开后重启助手。
 
 - MCP 协议：https://modelcontextprotocol.io
 - ProxyPin 主页：https://github.com/wanghongenpin/proxypin
-- AI Agent 技能：<https://github.com/wanghongenpin/proxypin/wiki/MCP-%E6%8A%80%E8%83%BD>（教 agent 如何正确使用 MCP 工具）

@@ -150,4 +150,3 @@ You don't need to care. The port is auto-assigned on each start; the stdio bridg
 
 - MCP protocol: https://modelcontextprotocol.io
 - ProxyPin homepage: https://github.com/wanghongenpin/proxypin
-- Agent skill docs: [MCP-Skill](https://github.com/wanghongenpin/proxypin/wiki/MCP-Skill) (how AI agents should use the MCP tools)
