@@ -2,11 +2,18 @@
 
 ProxyPin 内置 MCP（Model Context Protocol）服务，把抓包数据暴露给 AI 编程助手（Claude Code、Codex、Cursor、Gemini CLI、Kimi、MarsCode 等），让 AI 直接分析流量、创建/修改调试规则、重放请求。
 
-- 传输方式：**stdio**（唯一面向用户的传输），端口在启动时自动分配，无需手动配置
-- 服务仅绑定本机 `127.0.0.1`，本机即信任边界
-- 桌面端 ProxyPin 需保持运行、代理在抓包、MCP 服务已开启
+ProxyPin 作为 MCP **服务端**，有两种形态：
+
+| 形态 | App 运行位置 | 传输方式 | 绑定 / 鉴权 | 注册名 |
+|---|---|---|---|---|
+| **桌面端** | 你的电脑（macOS/Windows/Linux） | **stdio**（由客户端拉起 App） | 仅绑定 `127.0.0.1`，无 token（本机即信任边界） | `proxypin_desktop` |
+| **手机 / 局域网** | 你的手机（iOS/Android） | **Wi-Fi Streamable HTTP** | 绑定 `0.0.0.0`，必须带 Bearer **token** | `proxypin_mobile` |
+
+两个条目并存、互不覆盖，因此同一个 AI 客户端可以同时连着电脑抓包和手机抓包。
 
 ## 架构
+
+**桌面端（stdio）：**
 
 ```
 AI 助手 (Claude/Cursor/Codex…)
@@ -21,37 +28,81 @@ ProxyPin 内嵌 stdio 桥进程
 抓包索引 / 调试规则管理器
 ```
 
-- 助手通过 stdio 拉起 `ProxyPin --mcp-stdio` 桥进程，桥把 JSON-RPC 转发到进程内 HTTP 服务
-- 端口每次启动**自动分配**，桥通过 `~/.proxypin/mcp_handshake.json` 自动发现，无需任何手动配置
-- MCP 控制的是**正在运行的本地 ProxyPin**，不是云端 API
+- 助手通过 stdio 拉起 `<app> --mcp-stdio` 桥进程，桥把 JSON-RPC 转发到进程内 HTTP 服务。
+- 端口每次启动**自动分配**，桥通过 `~/.proxypin/mcp_handshake.json` 自动发现，无需手动配置。
 
-## 启用
+**手机 / 局域网（HTTP）：**
 
-1. 打开桌面版 ProxyPin → 设置 → MCP Service
-2. 打开「启用 MCP」开关，等待状态变为「运行中」
-3. 保持窗口开着，不要退出
+```
+电脑上的 AI 助手                              手机上的 ProxyPin
+(Claude/Cursor/Codex…)        ── 同一 Wi-Fi ──> 0.0.0.0:<端口>/mcp
+    Streamable HTTP + Authorization: Bearer <token>     抓包索引 / 规则管理器
+```
 
-## 接入你的 AI 助手
+- 手机绑定所有网卡并对外提供 `/mcp`，每个请求都必须携带 App 中显示的 Bearer token。
+- 电脑端通过一键脚本（或粘贴配置）把手机注册为远程 MCP server。
+- MCP 控制的是**正在运行、抓到该流量的那个 ProxyPin 实例**，不是云端 API。
 
-MCP 设置面板里选择对应客户端，复制命令框里的接入命令，在终端运行（或用「一键配置」自动执行）。
+## 桌面端接入
+
+1. 打开桌面版 ProxyPin → 顶部工具栏 AI 图标 → MCP 服务面板。
+2. 打开「启用 MCP」开关，等待状态变为「运行中」。
+3. 选择对应客户端，用「一键配置」自动执行，或复制命令到终端运行。
 
 | 客户端 | 类型 | 接入命令 |
 |---|---|---|
-| Claude Code | CLI | `claude mcp add proxypin --transport stdio -- "<app>" --mcp-stdio` |
-| Codex (OpenAI) | CLI | `codex mcp add proxypin -- "<app>" --mcp-stdio` |
+| Claude Code | CLI | `claude mcp add proxypin_desktop -s user --transport stdio -- "<app>" --mcp-stdio` |
+| Codex (OpenAI) | CLI | `codex mcp add proxypin_desktop -- "<app>" --mcp-stdio` |
 | Gemini CLI | CLI | 见面板生成的 `.gemini/settings.json` 配置 |
-| Kimi (Moonshot) | CLI | `kimi mcp add --transport stdio proxypin -- "<app>" --mcp-stdio` |
+| Kimi (Moonshot) | CLI | `kimi mcp add --transport stdio proxypin_desktop -- "<app>" --mcp-stdio` |
 | Cursor | IDE | 面板生成 `.cursor/mcp.json`，粘贴到 `mcpServers` |
 | GitHub Copilot | IDE | 面板生成 `settings.json` 片段，粘贴到 `mcp.servers` |
-| MarsCode / Lingma / Cherry Studio | IDE | 面板生成的 STDIO 配置 |
+| MarsCode / 通义灵码 / Cherry Studio | IDE | 面板生成的 STDIO 配置 |
 
 `<app>` 是 ProxyPin 可执行文件路径，面板会自动填好。
 
-> 找不到 `proxypin`：`claude mcp add` 默认写入**当前目录项目**的配置。请在你实际使用助手的目录运行，或用 `--scope user` 注册到用户级；添加后**重启助手**（Claude Code / Cursor）才会加载。
+> 注册一律使用**用户级**（`-s user`），在任意项目目录都生效。请保持桌面 App 运行、代理在抓包；添加后**重启助手**（Claude Code / Cursor）才会加载。
+
+## 手机 / 局域网接入
+
+1. 手机上：打开 ProxyPin → 设置 → MCP 服务，开启开关并开始抓包。
+2. 确保手机和电脑连接**同一个 Wi-Fi**。
+3. 在手机页面复制服务地址（`http://<手机IP>:<端口>/mcp`）和 token。
+4. 在电脑上按系统运行对应的一键命令，脚本会自动探测已安装的客户端（Claude Code、Codex、Cursor、Gemini CLI）并完成配置：
+
+**macOS / Linux（终端）：**
+
+```sh
+curl -s -H "Authorization: Bearer <token>" http://<手机IP>:<端口>/mcp/setup.sh | sh
+```
+
+**Windows（PowerShell）：**
+
+```powershell
+irm -Headers @{ Authorization = "Bearer <token>" } http://<手机IP>:<端口>/mcp/setup.ps1 | iex
+```
+
+命令里的 IP/端口/token 都已在手机页面填好，直接复制即可——端口每次启动都会重新分配。脚本会先把原有配置备份为 `*.bak`，重复执行安全（幂等）。
+
+**其他客户端**（Cline、Cherry Studio、VS Code Copilot 等）：手机页面还提供通用 `mcpServers` JSON 片段，粘贴到客户端的 MCP 设置即可：
+
+```json
+{
+  "mcpServers": {
+    "proxypin_mobile": {
+      "type": "http",
+      "url": "http://<手机IP>:<端口>/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
+    }
+  }
+}
+```
+
+完成后重启 AI 客户端。
 
 ## 示例提示词
 
-接入后你可以这样指挥 AI：
+接入后可以这样指挥 AI（两端同时连着时，可指明「电脑抓包」或「手机抓包」）：
 
 - **分析单条请求**：「分析抓包里 ID 是 xxx 的请求，告诉我这个接口在做什么、有没有异常」
 - **按内容定位**：「在抓包里搜索响应体包含 'error 500' 的请求」
@@ -128,23 +179,31 @@ MCP 设置面板里选择对应客户端，复制命令框里的接入命令，�
 
 ## 隐私与安全
 
-- 默认开启「脱敏敏感数据」：发给 AI 的 `Authorization` / `Proxy-Authorization` / `Cookie` / `Set-Cookie` 值一律替换为 `***redacted***`，避免生产密钥泄露。需要原始值时在界面自行确认，不建议关闭后交给 AI。
+- **脱敏默认开启，且是硬门槛**：「脱敏敏感数据」开启（默认）时，`Authorization` / `Proxy-Authorization` / `Cookie` / `Set-Cookie` 一律替换为 `***redacted***`，客户端无法通过传 `redact: false` 绕过。只有你在 App 中主动关闭脱敏后才会返回原始值。
+- **桌面端**只绑定 `127.0.0.1`、无需 token；响应为 JSON 且不带 CORS 头，浏览器页面无法跨站读取。
+- **手机/局域网**必须携带 Bearer token，该令牌拥有工具的完整访问权限，请只在可信的同一 Wi-Fi 下使用。点手机上的「重置令牌」可立即作废旧令牌并签发新令牌（随后需重新跑一次配置）。
 - 二进制 body 只返回 `mimeType/size/sha256`，不内联原文。
 - `clear_session` 会清空抓包列表，是破坏性操作。
 
 ## 常见问题
 
-**Q: AI 助手列表里看不到 proxypin？**
-运行接入命令的目录要与使用助手的目录一致，或 `--scope user`；添加后重启助手。
+**Q：`proxypin_desktop` 显示连接失败？**
+桌面 App 未运行、MCP 开关未开，或注册在别的作用域。在桌面面板重新点一次「一键配置」，然后重启助手。
 
-**Q: 一键配置提示「already exists」？**
-表示已经配置过，属正常情况，不会报错。
+**Q：`proxypin_mobile` 连接失败？**
+检查手机和电脑是否同一 Wi-Fi、手机屏幕亮着且 MCP 在运行、IP/端口/token 是否一致（端口每次重启都会变，需要重跑一键命令）；重置过令牌也会让旧配置失效。
 
-**Q: 显示连接失败？**
-ProxyPin 桌面端未运行，或 MCP 开关未开启。打开后重启助手。
+**Q：手机和电脑能同时连着用吗？**
+可以。两者分别注册为 `proxypin_mobile` 和 `proxypin_desktop`（独立的工具命名空间），互不覆盖；同时在线时告诉 AI 你要查哪一端即可。
 
-**Q: 端口是多少？**
-无需关心。端口每次启动自动分配，stdio 桥通过本地握手文件自动发现。
+**Q：一键配置提示「already exists」？**
+属正常现象，条目会被直接替换/更新。重复执行安全，并会把原配置备份为 `*.bak`。
+
+**Q：桌面端端口是多少？**
+无需关心：端口自动分配，stdio 桥通过本地握手文件发现。手机端的端口会显示在 App 中并已内嵌在一键命令里。
+
+**Q：怎么移除手机端条目？**
+Claude Code：`claude mcp remove proxypin_mobile -s user`；Cursor/Gemini：从 `~/.cursor/mcp.json` / `~/.gemini/settings.json` 删除 `proxypin_mobile` 键；Codex：从 `~/.codex/config.toml` 删除 `[mcp_servers.proxypin_mobile]` 段。
 
 ## 更多
 
