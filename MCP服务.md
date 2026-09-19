@@ -95,7 +95,8 @@ MCP 设置面板里选择对应客户端，复制命令框里的接入命令，�
 
 | 工具 | 说明 |
 |---|---|
-| `create_script` / `update_script` / `remove_script` | JS 脚本规则，可修改请求/响应（缺省用起始模板） |
+| `create_script` / `update_script` / `remove_script` | JS 脚本规则，可修改请求/响应；支持 `name/urls/script/remote_url/enabled` |
+| `get_script_detail` | 读取某条脚本的完整信息（name/urls/enabled/remoteUrl + 脚本正文），改前先读 |
 | `get_script_template` | 获取内置脚本模板（onRequest/onResponse 骨架） |
 
 ### Host 过滤

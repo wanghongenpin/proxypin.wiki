@@ -95,7 +95,8 @@ The service always exposes the full tool set (no read-only mode). Tools are grou
 
 | Tool | Description |
 |---|---|
-| `create_script` / `update_script` / `remove_script` | JS script rules that modify requests/responses (starter template if omitted) |
+| `create_script` / `update_script` / `remove_script` | JS script rules that modify requests/responses; supports `name/urls/script/remote_url/enabled` |
+| `get_script_detail` | Read a script rule's full info (name/urls/enabled/remoteUrl + script body); read before editing |
 | `get_script_template` | Built-in script template (onRequest/onResponse skeleton) |
 
 ### Host filter
