@@ -6,6 +6,25 @@ ProxyPin embeds an MCP (Model Context Protocol) service that exposes captured tr
 - Binds to `127.0.0.1` only; the local machine is the trust boundary
 - Desktop ProxyPin must stay running, the proxy must be capturing, and the MCP service must be enabled
 
+## Architecture
+
+```
+AI assistant (Claude/Cursor/Codex…)
+    │  stdio (command: <app> --mcp-stdio)
+    ▼
+ProxyPin embedded stdio bridge process
+    │  discovers port via local handshake file
+    ▼
+127.0.0.1 in-process MCP HTTP service (auto-assigned port)
+    │
+    ▼
+capture index / debugging-rule managers
+```
+
+- The assistant launches `ProxyPin --mcp-stdio` over stdio; the bridge forwards JSON-RPC to the in-process HTTP service
+- The port is **auto-assigned** on each start; the bridge discovers it via `~/.proxypin/mcp_handshake.json` — nothing to configure
+- MCP controls the **running local ProxyPin**, not a cloud API
+
 ## Enable
 
 1. Open desktop ProxyPin → Settings → MCP Service
@@ -30,19 +49,81 @@ In the MCP settings panel, pick your client and copy the connect command, then r
 
 > Can't find `proxypin`? `claude mcp add` writes to the **current project** config by default. Run it in the directory where you actually use the assistant, or use `--scope user` to register globally; then **restart the assistant** (Claude Code / Cursor) to load it.
 
+## Example prompts
+
+Once connected, you can direct the AI like this:
+
+- **Analyze one request**: "Analyze the captured request with ID xxx and tell me what this API does and whether anything looks wrong."
+- **Locate by content**: "Search the captures for requests whose response body contains 'error 500'."
+- **Investigate a domain**: "List all requests to api.example.com, grouped by status code."
+- **Add a debug header**: "Add an `X-Debug: 1` request header to every request matching `*.example.com`."
+- **Rewrite a response body**: "Replace all occurrences of `123` with `456` in the response body of api.example.com."
+- **Redirect**: "Redirect all requests from `*.staging.example.com` to `https://api.example.com`."
+- **Mock locally**: "Map `https://api.example.com/ping` to a local fake response `{"ok":true}`."
+- **Replay to verify**: "Replay the captured request with ID xxx and tell me the latest response."
+- **Export**: "Export the request with ID xxx as curl / Python / fetch code."
+
 ## Tool surface
 
-The service always exposes the full tool set (no read-only mode).
+The service always exposes the full tool set (no read-only mode). Tools are grouped by capability below.
 
-**Read-only tools**: `get_proxy_status`, `list_flows`, `search_flows`, `get_flow_detail`, `get_flow_body`, `get_flow_messages`, `get_ssl_proxying_list`, `export_flow_curl`
+### Capture / read
 
-**Write tools**:
-- Rules: `list_rules`, `create/update/remove_breakpoint`, `create/update/remove_block`, `create/update/remove_map_local`, `create_rewrite` / `update_rewrite` / `get_rewrite_detail` (headers, body, query params, full replace), `create_redirect` / `update_redirect` / `remove_rewrite_rule`
-- Scripts: `create_script`, `update_script`, `get_script_template`, `remove_script`
-- Capture/environment: `toggle_recording`, `enable_ssl_proxying`, `set_system_proxy`, `get_certificate_status`, host filter (`list_hosts` / `add_host` / `remove_host` / `set_hosts_enabled`)
-- Debug: `replay_flow`, `send_request`, `add_favorite`, `generate_code`, `clear_session`
+| Tool | Description |
+|---|---|
+| `get_proxy_status` | Capture status: recording, proxy port, SSL interception, MCP version, buffered count |
+| `list_flows` | List captured flow summaries (no headers/body), newest first; filters `limit/offset/host/method/status_from/status_to/keyword/since_ms` |
+| `search_flows` | Full-text search of request/response **bodies** for a substring (case-insensitive, binary/oversized bodies skipped) |
+| `get_flow_detail` | Full detail of one flow: headers (redacted by default) + query + body preview; page the rest with `get_flow_body` |
+| `get_flow_body` | Page a flow body as text; binary returns only `mimeType/size/sha256` |
+| `get_flow_messages` | Page WebSocket frames of a flow (text frames include payload) |
+| `get_ssl_proxying_list` | HTTPS interception state plus black/whitelist domains |
+| `export_flow_curl` | Export a captured request as a runnable cURL command (redacted by default) |
 
-Recommended workflow: confirm reachability with `get_proxy_status`, overview with `list_flows`, locate by body with `search_flows`, drill in with `get_flow_detail`, get indices with `list_rules` then `create_*` / `update_*` / `remove_*`, verify with `replay_flow`.
+### Rules
+
+| Tool | Description |
+|---|---|
+| `list_rules` | List all debugging rules with indices (breakpoint/block/map/rewrite/script); `remove_*`/`update_*` use these indices |
+| `create_breakpoint` / `update_breakpoint` / `remove_breakpoint` | Request/response breakpoints, `url` is a regex on the full URL |
+| `create_block` / `update_block` / `remove_block` | Block matching requests/responses, `url` is a wildcard |
+| `create_map_local` / `update_map_local` / `remove_map_rule` | Map a URL to a local status/headers/body fake response |
+| `create_rewrite` / `update_rewrite` / `get_rewrite_detail` | Generic rewrite: headers, body, query params, full replace (ops described one by one) |
+| `create_redirect` / `update_redirect` / `remove_rewrite_rule` | Redirect (map remote): match `url` wildcard, forward to `target_url` |
+
+### Scripts
+
+| Tool | Description |
+|---|---|
+| `create_script` / `update_script` / `remove_script` | JS script rules that modify requests/responses (starter template if omitted) |
+| `get_script_template` | Built-in script template (onRequest/onResponse skeleton) |
+
+### Host filter
+
+| Tool | Description |
+|---|---|
+| `list_hosts` | Whitelist/blacklist patterns and enabled state |
+| `add_host` / `remove_host` | Add/remove host patterns, `*` is a wildcard (e.g. `*.example.com`) |
+| `set_hosts_enabled` | Enable/disable a list (whitelist on = capture only those hosts; blacklist on = skip those hosts) |
+
+### Capture / environment
+
+| Tool | Description |
+|---|---|
+| `toggle_recording` | Start/stop recording (stopping restores the system proxy and halts capture) |
+| `enable_ssl_proxying` | Enable HTTPS interception globally (CA must be trusted first, see `get_certificate_status`) |
+| `set_system_proxy` | Toggle the OS HTTP/HTTPS proxy (desktop only) |
+| `get_certificate_status` | Whether the root CA is installed/trusted (desktop) |
+
+### Debug / output
+
+| Tool | Description |
+|---|---|
+| `replay_flow` | Re-send a captured request through the running proxy, return the fresh response |
+| `send_request` | Build and send a new request (raw curl, or method/url/headers/body) |
+| `add_favorite` | Save a captured flow to Favorites |
+| `clear_session` | Clear all captured flows (MCP buffer + app list), **destructive** |
+| `generate_code` | Generate runnable code: curl / fetch (JS) / python |
 
 ## Privacy & security
 
@@ -68,3 +149,4 @@ You don't need to care. The port is auto-assigned on each start; the stdio bridg
 
 - MCP protocol: https://modelcontextprotocol.io
 - ProxyPin homepage: https://github.com/wanghongenpin/proxypin
+- Agent skill docs: `SKILL.md` / `SKILL.zh.md` in the repository root
