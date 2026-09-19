@@ -7,6 +7,7 @@ Welcome to the ProxyPin wiki!
 #### Document Center
 
 * [MCP Integration](https://github.com/wanghongenpin/proxypin/wiki/MCP)
+* [MCP Agent Skill](https://github.com/wanghongenpin/proxypin/wiki/MCP-Skill)
 * [Request Rewrite](https://github.com/wanghongenpin/network_proxy_flutter/wiki/Request-Rewrite)
 * [Script](https://github.com/wanghongenpin/network_proxy_flutter/wiki/Script)
 * [Environment Variables](https://github.com/wanghongenpin/proxypin/wiki/Environment-Variables)
@@ -15,6 +16,7 @@ Welcome to the ProxyPin wiki!
 
 文档中心
 * [MCP 集成](https://github.com/wanghongenpin/proxypin/wiki/MCP%E6%9C%8D%E5%8A%A1)
+* [MCP Agent 技能](https://github.com/wanghongenpin/proxypin/wiki/MCP-%E6%8A%80%E8%83%BD)
 * [请求重写](https://github.com/wanghongenpin/network_proxy_flutter/wiki/%E8%AF%B7%E6%B1%82%E9%87%8D%E5%86%99)    
 * [脚本文档](https://github.com/wanghongenpin/network_proxy_flutter/wiki/%E8%84%9A%E6%9C%AC)
 * [环境变量](https://github.com/wanghongenpin/proxypin/wiki/%E7%8E%AF%E5%A2%83%E5%8F%98%E9%87%8F)
