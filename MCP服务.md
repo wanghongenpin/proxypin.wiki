@@ -6,30 +6,27 @@ ProxyPin 作为 MCP **服务端**，有两种形态：
 
 | 形态 | App 运行位置 | 传输方式 | 绑定 / 鉴权 | 注册名 |
 |---|---|---|---|---|
-| **桌面端** | 你的电脑（macOS/Windows/Linux） | **stdio**（由客户端拉起 App） | 仅绑定 `127.0.0.1`，无 token（本机即信任边界） | `proxypin_desktop` |
+| **桌面端** | 你的电脑（macOS/Windows/Linux） | **Streamable HTTP**（客户端不会拉起 App） | 仅绑定 `127.0.0.1:9127`，无 token（本机即信任边界） | `proxypin_desktop` |
 | **手机 / 局域网** | 你的手机（iOS/Android） | **Wi-Fi Streamable HTTP** | 绑定 `0.0.0.0`，必须带 Bearer **token** | `proxypin_mobile` |
 
 两个条目并存、互不覆盖，因此同一个 AI 客户端可以同时连着电脑抓包和手机抓包。
 
 ## 架构
 
-**桌面端（stdio）：**
+**桌面端（HTTP，单进程）：**
 
 ```
 AI 助手 (Claude/Cursor/Codex…)
-    │  stdio (命令: <app> --mcp-stdio)
+    │  Streamable HTTP  →  http://127.0.0.1:9127/mcp
     ▼
-ProxyPin 内嵌 stdio 桥进程
-    │  通过本地握手文件发现端口
-    ▼
-127.0.0.1 进程内 MCP HTTP 服务（自动分配端口）
+ProxyPin 桌面 App（你自己启动的那个）
     │
     ▼
 抓包索引 / 调试规则管理器
 ```
 
-- 助手通过 stdio 拉起 `<app> --mcp-stdio` 桥进程，桥把 JSON-RPC 转发到进程内 HTTP 服务。
-- 端口每次启动**自动分配**，桥通过 `~/.proxypin/mcp_handshake.json` 自动发现，无需手动配置。
+- 客户端通过本机回环 HTTP 直连正在运行的 App，**不再有桥进程**——启动 AI 客户端不会唤起 ProxyPin，也不会闪 Dock 图标。
+- 桌面固定监听 **9127** 端口；若该端口被占用，则回退到系统随机端口，以面板显示的 URL 为准。
 
 **手机 / 局域网（HTTP）：**
 
@@ -51,15 +48,15 @@ ProxyPin 内嵌 stdio 桥进程
 
 | 客户端 | 类型 | 接入命令 |
 |---|---|---|
-| Claude Code | CLI | `claude mcp add proxypin_desktop -s user --transport stdio -- "<app>" --mcp-stdio` |
-| Codex (OpenAI) | CLI | `codex mcp add proxypin_desktop -- "<app>" --mcp-stdio` |
+| Claude Code | CLI | `claude mcp add proxypin_desktop -s user --transport http "http://127.0.0.1:9127/mcp"` |
+| Codex (OpenAI) | CLI | `codex mcp add proxypin_desktop --transport http "http://127.0.0.1:9127/mcp"` |
 | Gemini CLI | CLI | 见面板生成的 `.gemini/settings.json` 配置 |
-| Kimi (Moonshot) | CLI | `kimi mcp add --transport stdio proxypin_desktop -- "<app>" --mcp-stdio` |
+| Kimi (Moonshot) | CLI | `kimi mcp add --transport http proxypin_desktop "http://127.0.0.1:9127/mcp"` |
 | Cursor | IDE | 面板生成 `.cursor/mcp.json`，粘贴到 `mcpServers` |
 | GitHub Copilot | IDE | 面板生成 `settings.json` 片段，粘贴到 `mcp.servers` |
-| MarsCode / 通义灵码 / Cherry Studio | IDE | 面板生成的 STDIO 配置 |
+| MarsCode / 通义灵码 / Cherry Studio | IDE | 面板生成的 HTTP/URL 配置 |
 
-`<app>` 是 ProxyPin 可执行文件路径，面板会自动填好。
+若 9127 端口被占用，App 会改用随机端口；请直接复制面板里的实际 URL，不要手抄。
 
 > 注册一律使用**用户级**（`-s user`），在任意项目目录都生效。请保持桌面 App 运行、代理在抓包；添加后**重启助手**（Claude Code / Cursor）才会加载。
 
@@ -200,7 +197,7 @@ irm -Headers @{ Authorization = "Bearer <token>" } http://<手机IP>:<端口>/mc
 属正常现象，条目会被直接替换/更新。重复执行安全，并会把原配置备份为 `*.bak`。
 
 **Q：桌面端端口是多少？**
-无需关心：端口自动分配，stdio 桥通过本地握手文件发现。手机端的端口会显示在 App 中并已内嵌在一键命令里。
+桌面端地址固定为 `http://127.0.0.1:9127/mcp`；若 9127 被占用则回退随机端口，面板会显示实际 URL。手机端的端口会显示在 App 中并已内嵌在一键命令里。
 
 **Q：怎么移除手机端条目？**
 Claude Code：`claude mcp remove proxypin_mobile -s user`；Cursor/Gemini：从 `~/.cursor/mcp.json` / `~/.gemini/settings.json` 删除 `proxypin_mobile` 键；Codex：从 `~/.codex/config.toml` 删除 `[mcp_servers.proxypin_mobile]` 段。
