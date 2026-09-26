@@ -102,6 +102,7 @@ irm -Headers @{ Authorization = "Bearer <token>" } http://<手机IP>:<端口>/mc
 接入后可以这样指挥 AI（两端同时连着时，可指明「电脑抓包」或「手机抓包」）：
 
 - **分析单条请求**：「分析抓包里 ID 是 xxx 的请求，告诉我这个接口在做什么、有没有异常」
+- **分析历史会话**：「列出我保存的抓包历史，帮我分析今天上午那份里的请求」
 - **按内容定位**：「在抓包里搜索响应体包含 'error 500' 的请求」
 - **排查某个域名**：「列出所有发往 api.example.com 的请求，按状态码统计」
 - **加调试头**：「给所有匹配 `*.example.com` 的请求加一个 `X-Debug: 1` 请求头」
@@ -117,16 +118,19 @@ irm -Headers @{ Authorization = "Bearer <token>" } http://<手机IP>:<端口>/mc
 
 ### 抓包读取
 
+给下列任意工具传 `history_id`（来自 `list_histories`）即可读取**保存的历史会话**，而不是实时缓冲；不传则查实时抓包。
+
 | 工具 | 说明 |
 |---|---|
 | `get_proxy_status` | 获取抓包状态：是否录制、代理端口、SSL 拦截、MCP 版本、缓冲条数 |
-| `list_flows` | 列出抓包摘要（无头无体），最新在前；支持 `limit/offset/host/method/status_from/status_to/keyword/since_ms` 过滤 |
-| `search_flows` | 在请求/响应 **body** 里全文搜索子串（忽略大小写，跳过二进制与超大 body） |
-| `get_flow_detail` | 单条详情：头（默认脱敏）+ query + body 预览，分页取剩余用 `get_flow_body` |
-| `get_flow_body` | 分页读取某条请求/响应的 body 文本；二进制只返回 `mimeType/size/sha256` |
-| `get_flow_messages` | 分页读取某条流的 WebSocket 帧（文本帧含 payload） |
+| `list_histories` | 列出已保存的历史会话（id/名称/请求数）；把某个 `id` 作为 `history_id` |
+| `list_flows` | 列出抓包摘要（无头无体），最新在前；支持 `history_id/limit/offset/host/method/status_from/status_to/keyword/since_ms` 过滤 |
+| `search_flows` | 在请求/响应 **body** 里全文搜索子串（忽略大小写，跳过二进制与超大 body）；支持 `history_id` |
+| `get_flow_detail` | 单条详情：头（默认脱敏）+ query + body 预览，分页取剩余用 `get_flow_body`；支持 `history_id` |
+| `get_flow_body` | 分页读取某条请求/响应的 body 文本；二进制只返回 `mimeType/size/sha256`；支持 `history_id` |
+| `get_flow_messages` | 分页读取某条流的 WebSocket 帧（文本帧含 payload）；历史会话不保存帧（返回 `available:false`） |
 | `get_ssl_proxying_list` | 查看 HTTPS 拦截状态与黑/白名单域名 |
-| `export_flow_curl` | 把一条抓包导出为可运行的 cURL 命令（默认脱敏敏感头） |
+| `export_flow_curl` | 把一条抓包导出为可运行的 cURL 命令（默认脱敏敏感头）；支持 `history_id` |
 
 ### 规则管理
 
@@ -168,11 +172,11 @@ irm -Headers @{ Authorization = "Bearer <token>" } http://<手机IP>:<端口>/mc
 
 | 工具 | 说明 |
 |---|---|
-| `replay_flow` | 重放一条抓包（走当前代理），返回最新响应 |
+| `replay_flow` | 重放一条抓包（走当前代理），返回最新响应；支持 `history_id` |
 | `send_request` | 构造并发一个新请求（支持原始 curl 或 method/url/headers/body） |
-| `add_favorite` | 把一条抓包存入收藏 |
-| `clear_session` | 清空全部已抓流量（MCP 缓冲 + App 列表），**破坏性** |
-| `generate_code` | 生成可运行代码：curl / fetch（JS）/ python |
+| `add_favorite` | 把一条抓包存入收藏；支持 `history_id` |
+| `clear_session` | 清空实时缓冲里的全部已抓流量（MCP 缓冲 + App 列表），**破坏性**；不会删除已保存的历史会话 |
+| `generate_code` | 生成可运行代码：curl / fetch（JS）/ python；支持 `history_id` |
 
 ## 隐私与安全
 
@@ -195,6 +199,9 @@ irm -Headers @{ Authorization = "Bearer <token>" } http://<手机IP>:<端口>/mc
 
 **Q：一键配置提示「already exists」？**
 属正常现象，条目会被直接替换/更新。重复执行安全，并会把原配置备份为 `*.bak`。
+
+**Q：AI 能分析以前保存的抓包吗（不只是实时流量）？**
+可以。AI 先调 `list_histories`，再给 `list_flows` / `get_flow_detail` / `replay_flow` 等传 `history_id`。`history_id` 是稳定 id（会话文件名时间戳），按需读取、内存只保留一个小型 LRU；被淘汰的会话会自动从磁盘重读。历史不保存 WebSocket 帧，`clear_session` 也不会删除这些历史文件。
 
 **Q：桌面端端口是多少？**
 桌面端地址固定为 `http://127.0.0.1:9127/mcp`；若 9127 被占用则回退随机端口，面板会显示实际 URL。手机端的端口会显示在 App 中并已内嵌在一键命令里。

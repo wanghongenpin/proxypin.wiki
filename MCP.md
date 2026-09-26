@@ -102,6 +102,7 @@ Restart the AI client afterwards.
 Once connected, you can direct the AI like this (prefix with "desktop" / "phone" if both are connected):
 
 - **Analyze one request**: "Analyze the captured request with ID xxx and tell me what this API does and whether anything looks wrong."
+- **Analyze a past session**: "List my saved capture-history sessions, then analyze the flows in the one from this morning."
 - **Locate by content**: "Search the captures for requests whose response body contains 'error 500'."
 - **Investigate a domain**: "List all requests to api.example.com, grouped by status code."
 - **Add a debug header**: "Add an `X-Debug: 1` request header to every request matching `*.example.com`."
@@ -117,16 +118,19 @@ The service always exposes the full tool set (no read-only mode). Tools are grou
 
 ### Capture / read
 
+Pass `history_id` (from `list_histories`) to any flow tool below to read a **saved history session** instead of the live buffer; omit it for live capture.
+
 | Tool | Description |
 |---|---|
 | `get_proxy_status` | Capture status: recording, proxy port, SSL interception, MCP version, buffered count |
-| `list_flows` | List captured flow summaries (no headers/body), newest first; filters `limit/offset/host/method/status_from/status_to/keyword/since_ms` |
-| `search_flows` | Full-text search of request/response **bodies** for a substring (case-insensitive, binary/oversized bodies skipped) |
-| `get_flow_detail` | Full detail of one flow: headers (redacted by default) + query + body preview; page the rest with `get_flow_body` |
-| `get_flow_body` | Page a flow body as text; binary returns only `mimeType/size/sha256` |
-| `get_flow_messages` | Page WebSocket frames of a flow (text frames include payload) |
+| `list_histories` | List saved capture-history sessions (id/name/request count); use an `id` as `history_id` |
+| `list_flows` | List captured flow summaries (no headers/body), newest first; filters `history_id/limit/offset/host/method/status_from/status_to/keyword/since_ms` |
+| `search_flows` | Full-text search of request/response **bodies** for a substring (case-insensitive, binary/oversized bodies skipped); accepts `history_id` |
+| `get_flow_detail` | Full detail of one flow: headers (redacted by default) + query + body preview; page the rest with `get_flow_body`; accepts `history_id` |
+| `get_flow_body` | Page a flow body as text; binary returns only `mimeType/size/sha256`; accepts `history_id` |
+| `get_flow_messages` | Page WebSocket frames of a flow (text frames include payload); history sessions don't save frames (`available:false`) |
 | `get_ssl_proxying_list` | HTTPS interception state plus black/whitelist domains |
-| `export_flow_curl` | Export a captured request as a runnable cURL command (redacted by default) |
+| `export_flow_curl` | Export a captured request as a runnable cURL command (redacted by default); accepts `history_id` |
 
 ### Rules
 
@@ -168,11 +172,11 @@ The service always exposes the full tool set (no read-only mode). Tools are grou
 
 | Tool | Description |
 |---|---|
-| `replay_flow` | Re-send a captured request through the running proxy, return the fresh response |
+| `replay_flow` | Re-send a captured request through the running proxy, return the fresh response; accepts `history_id` |
 | `send_request` | Build and send a new request (raw curl, or method/url/headers/body) |
-| `add_favorite` | Save a captured flow to Favorites |
-| `clear_session` | Clear all captured flows (MCP buffer + app list), **destructive** |
-| `generate_code` | Generate runnable code: curl / fetch (JS) / python |
+| `add_favorite` | Save a captured flow to Favorites; accepts `history_id` |
+| `clear_session` | Clear all captured flows in the live buffer (MCP buffer + app list), **destructive**; does not delete saved history |
+| `generate_code` | Generate runnable code: curl / fetch (JS) / python; accepts `history_id` |
 
 ## Privacy & security
 
@@ -195,6 +199,9 @@ Yes. They register as `proxypin_mobile` and `proxypin_desktop` (separate tool na
 
 **Q: One-click setup says "already exists"?**
 That's expected — the entry is simply replaced/updated. Re-running the script is safe and backs up config files to `*.bak`.
+
+**Q: Can the assistant analyze old, saved captures (not just live traffic)?**
+Yes. It calls `list_histories`, then passes `history_id` to `list_flows` / `get_flow_detail` / `replay_flow`, etc. The `history_id` is stable (the session filename timestamp), and sessions are read on demand with a small in-memory LRU — evicted sessions are re-read from disk automatically. WebSocket frames are not saved in history. `clear_session` does not remove these files.
 
 **Q: What's the desktop port?**
 The desktop endpoint is fixed at `http://127.0.0.1:9127/mcp`. If 9127 is occupied the app falls back to a random port and the panel shows the real URL. For mobile, the port is shown in the app and embedded in the setup command.
